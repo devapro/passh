@@ -85,13 +85,14 @@ Every key press and paste, anywhere, restarts the idle timer ([10.1](#101-trigge
 | Key | Action |
 |---|---|
 | `q`, Ctrl-C | Quit ([1.2](#12-exit)) |
-| `?` | Help: one line per key of [3.3](#33-global-keys-list-search-results-detail)–[3.5](#35-list-keys), plus "In the form: ctrl+s saves, esc cancels, ctrl+r shows the password, ctrl+g generates." and "Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere." |
+| `?` | Help: one line per key of [3.3](#33-global-keys-list-search-results-detail)–[3.5](#35-list-keys), plus "In the form: ctrl+s saves, esc cancels, ctrl+r shows the passwords, ctrl+g generates, ctrl+o adds a password, ctrl+l renames it." and "Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere." |
 | `R` | Reload ([8.3](#83-reload-r)) |
 | `/` | Close the detail; start a search (empty query) or, if results are shown, resume typing the query |
 | `Tab` | Close the detail and any search; switch Folders ↔ Tags |
 | `P` | Print setup ([7.8](#78-print-setup-p-74)) |
 | `a` | Add ([7.2](#72-add)) |
 | `c` / `u` | Copy password / username of the selected entry ([7.1](#71-copy-63)) |
+| `C` | Copy an additional password of the selected entry ([7.1](#71-copy-63)) |
 | `r` | Reveal / hide the selected entry's secrets ([6.3](#63-reveal-s5)) |
 | `e` | Edit in the form ([7.3](#73-edit)) |
 | `t` | Tags prompt ([7.5](#75-tags)) |
@@ -268,7 +269,7 @@ Lines, in order (each value escaped per S4, on one line; values wrap to the valu
 3. `password` — always: the Mask, or the value when revealed, or "(none)" (faint) when empty. If there is room on its last line (and the view isn't stacked): `[c]opy [r]eveal`, or `[c]opy [r] hide` when revealed.
 4. `url` — only if not empty.
 5. `tags` — only if any, joined with ` · `.
-6. Custom fields in stored order, labelled by key. A field is **secret** when its key is `password` or `otp` (any case) or its value starts with `otpauth://` (any case); secret fields are masked and revealed exactly like the password ("(none)" when empty).
+6. Custom fields in stored order, labelled by key. A field is **secret** when it is an additional password ([vault-format.md §4.7](vault-format.md#47-changes-to-the-data): `password`, `password-<name>`, … in any case), its key is `otp` (any case) or its value starts with `otpauth://` (any case); secret fields are masked and revealed exactly like the password ("(none)" when empty).
 7. `notes` — only if not empty: each stored line on its own (tab → 4 spaces), wrapped.
 8. "updated YYYY-MM-DD HH:MM" in local time (faint), if `updated_at` is set.
 9. When revealed: "shown for N s more (r hides)" (warning style), counting down.
@@ -285,7 +286,9 @@ Informative: labels sit in a 10-cell column. When the width is under 30 cells, o
 
 ### 7.1 Copy (§6.3)
 
-- `c` / `u` copy the selected entry's password / username. An empty value: "<path> has no password." (or username), nothing copied. URL and custom fields can't be copied from the TUI.
+- `c` / `u` copy the selected entry's password / username. An empty value: "<path> has no password." (or username), nothing copied.
+- `C` copies an additional password ([vault-format.md §4.7](vault-format.md#47-changes-to-the-data)); empty ones don't count. None: "<path> has no other passwords.". One: it is copied at once. Several: the status area asks "Copy which password? 1 <key> · 2 <key> …" (the first 9, in stored order; hints `1–9 copy · any other key: cancel`); a listed digit copies that one, any other key: "Not copied.". The status line then says "<Key> copied · clears in N s (L clears it now)" (the key with its first letter capitalized). The no-clipboard hint names the field (`--field <key>`).
+- URL and other custom fields can't be copied from the TUI.
 - No clipboard (OSC 52 off and no `clipboard.command`, or the clipboard couldn't be set up): sticky error with the hint of §6.3 (`passh show <path> --field password | pbcopy`).
 - The copy runs in the background ("Copying…"). Then the status line becomes a live countdown, not subject to the 8 s expiry: "Password copied · clears in N s (L clears it now)" (or "Username copied …"); when due "Clearing the clipboard…" until the clear has run; then "Clipboard cleared." or "Clearing the clipboard failed: <error>" (error). It never says "cleared" for a clear that hasn't happened or failed. Failure of the copy: "Not copied: <error>" (sticky error).
 - A later copy replaces the earlier one's schedule; only the latest copy's result is shown.
@@ -364,7 +367,7 @@ A save refused because the file changed (detected before or during the save) nev
   - a prompt: reopened as it was; Enter then applies it to the reloaded entry (a tags prompt adds and removes against the reloaded tags);
   - an add form, or an edit form whose entry is unchanged on disk (the same id, path, times, values, custom fields and unknown keys): the same form, every value as left, message "Reloaded: your input is back; ctrl+s saves it." (drawn in the error style: known issue, see [docs/reviews/2026-11-16-spec-audit.md](../reviews/2026-11-16-spec-audit.md));
   - the entry (found by id) was deleted on disk: an add form "add <path> (not saved yet)" with the user's values (saving adds it again under a new id and new times, with the custom fields and unknown keys the entry had when the form opened), message "<path> was deleted on disk: saving adds it again.";
-  - the entry changed on disk: an edit form "edit <path> (not saved yet)" on the reloaded entry, where each of password, username, url, tags, notes that the user had changed (compared with the entry when the form opened) takes the user's value, the others the new ones from disk. Everything else comes from the reloaded entry: path (it may have been moved), id, times, custom fields, and unknown keys of the entry and of its fields. Message "Reloaded: your input is back; ctrl+s saves it. It changed on disk too; the other values are the new ones.".
+  - the entry changed on disk: an edit form "edit <path> (not saved yet)" on the reloaded entry, where each of password, username, url, tags, notes that the user had changed (compared with the entry when the form opened) takes the user's value, the others the new ones from disk. If the user changed the additional passwords (added, edited or emptied one), the custom fields as the form left them replace the reloaded ones. Everything else comes from the reloaded entry: path (it may have been moved), id, times, custom fields otherwise, and unknown keys of the entry and of its fields. Message "Reloaded: your input is back; ctrl+s saves it. It changed on disk too; the other values are the new ones.".
 - Esc/Ctrl-C in a reopened form never drops the kept input silently: the same form asks its own question ([11.3](#113-keys)) when values differ from when it first opened; a recreated form ("not saved yet") with no further change asks "Discard the changes that weren't saved? esc: discard · any other key: keep editing" (Esc/Ctrl-C again: "Changes discarded."; any other key is consumed and editing continues).
 - A lock drops kept input.
 
@@ -406,7 +409,8 @@ Informative: the arrangement and widths below.
 ```
 edit work/github                         title (bold); in the TUI under the title line with the countdown
                                          blank line only when the form area is ≥ 16 lines
-› password  ••••••••  changed            focus marker ›, labels right-aligned in 8 cells
+› password  ••••••••  changed            focus marker ›, labels right-aligned in 8 cells (wider, up to 16, for longer password-row keys)
+password-admin  ••••••••                 additional passwords (password rows), in stored order
   username  arsenii
        url  https://github.com
       tags  work, dev, 2fa
@@ -414,19 +418,22 @@ edit work/github                         title (bold); in the TUI under the titl
             │ scrolls to keep the cursor visible
     fields  recovery-email (kept as they are; edit them with --editor)
                                          blank line only when ≥ 16 lines
-[status line]
-ctrl+s save · esc cancel · tab next · ctrl+r show password · ctrl+g generate
+[status line]                            or, after Ctrl-O, "Name of the new password: password-<name>"
+ctrl+s save · esc cancel · tab next · ctrl+r show password · ctrl+g generate · ctrl+o add password · ctrl+l rename (on a password row)
 ```
 
-- Value column = width − 12 (at least 8). An unfocused value that doesn't fit ends in `…`; a focused one scrolls horizontally to keep the cursor visible.
-- Password: the Mask when not empty, faint "(empty)" when empty, and faint " changed" once it differs from the starting value; the clear value with a cursor only while revealed.
-- Notes take all remaining height (at least 1 line). The `fields` line lists the custom field keys (wrapped at spaces, at most 3 lines, `…` when cut); absent when there are none.
+- Value column = width − (label column + 4) (at least 8). A password-row key wider than 16 cells is cut with `…`. An unfocused value that doesn't fit ends in `…`; a focused one scrolls horizontally to keep the cursor visible.
+- Password and password rows: the Mask when not empty, faint "(empty)" when empty, and faint " changed" once it differs from the starting value; the clear value with a cursor only while revealed.
+- Notes take all remaining height (at least 1 line). The `fields` line lists the keys of the custom fields that aren't password rows (wrapped at spaces, at most 3 lines, `…` when cut); absent when there are none.
 - An inline error appears under its field (red label, red `›` if focused). The key help adds "enter new line" when the notes have focus and says "ctrl+r hide password" while revealed.
+- When everything doesn't fit the height (many password rows on a small terminal), the key help is cut to its first line, then the fields scroll to keep the focused one in view.
 - In the TUI, the TUI's own status (banner, messages) is drawn under the form. Every value is escaped per S4; control characters show as escapes and the cursor moves over each as one unit.
 
 ### 11.2 Fields and focus
 
-Focus order: password, username, url, tags, notes (cyclic). The form opens with the password focused, each cursor at the end of its value. Custom fields, the path, id, times and unknown keys are not editable and are kept exactly.
+Focus order: password, the password rows, username, url, tags, notes (cyclic). The form opens with the password focused, each cursor at the end of its value.
+
+**Password rows** are the entry's additional passwords ([vault-format.md §4.7](vault-format.md#47-changes-to-the-data): custom fields keyed `password` or `password-<name>`, `password.<name>`, `password_<name>`, any case), one row each in stored order, labelled by key and edited exactly like the password (masked editing, reveal, generate). On save ([vault-format.md §4.5](vault-format.md#45-unknown-keys)): a changed row takes its new value in its place, keeping the field's unknown keys; a row the user emptied removes its field; a row added with Ctrl-O is appended to the custom fields unless empty; an untouched row (also an empty one) stays exactly. Ctrl-L renames the focused password row: its field keeps its place, value and unknown keys. Other custom fields, the path, id, times and unknown keys are not editable and are kept exactly.
 
 ### 11.3 Keys
 
@@ -438,8 +445,10 @@ Focus order: password, username, url, tags, notes (cyclic). The form opens with 
 | Enter, ↓, Ctrl-N / ↑, Ctrl-P | In a single-line field: next / previous field |
 | Enter, Ctrl-J, Ctrl-M | In the notes: new line |
 | ↑ ↓ (Ctrl-P/N), PgUp/PgDn | In the notes: move by visual row / by (height − 1) rows, keeping the column; ↑ on the first row moves to the previous field, ↓ on the last row stays |
-| Ctrl-R | Reveal the password for 10 s ("Password shown; it hides again in 10 s (ctrl+r hides it now)."); again hides it |
-| Ctrl-G | Replace the password with a new one (24 letters and digits, `crypto/rand`, S3): "Generated a new password (24 characters); ctrl+r shows it." (or "…; it is shown." when revealed) |
+| Ctrl-R | Reveal the password and every password row for 10 s ("Password shown; it hides again in 10 s (ctrl+r hides it now)."); again hides them |
+| Ctrl-G | Replace the focused password row's value, else the password, with a new one (24 letters and digits, `crypto/rand`, S3): "Generated a new password (24 characters); ctrl+r shows it." (or "…; it is shown." when revealed) |
+| Ctrl-L | On a password row: rename it. The same question as Ctrl-O, "New name of <key>: password-", pre-filled with the name (the key without `password-`, or the whole key when it has no such prefix; empty for `password`), with the same rules (a row's own key isn't "taken"); hints `enter rename · esc cancel`. Same key: nothing changes. Else "Renamed <old> to <new>.", and the row shows " changed". Elsewhere: "ctrl+l renames an additional password: move to one first." (error) |
+| Ctrl-O | Add a password row: the status line asks "Name of the new password: password-" (one-line input; Enter adds, Esc/Ctrl-C closes the question only; hints `enter add · esc cancel`). The key is `password-<name>`; a name that already is a password key (`password.pin`) is taken as is; an empty name gives `password`. Refused, question kept open: a key that breaks the field key grammar ("<name> is not a valid name: use letters, digits, then also _ . -") or one the entry already has, except `password` ("The entry already has a field <key>."). The new row gets the focus: "Added the password field <key>; type the password or press ctrl+g. An empty one isn't saved." Adding a row counts as a change for Esc |
 
 `L`, `q`, `?` and every other printable key are text. The idle lock and signals still apply in the TUI.
 
@@ -447,7 +456,7 @@ Focus order: password, username, url, tags, notes (cyclic). The form opens with 
 
 All one-line inputs (form fields, TUI prompts, search, passphrase) and the notes use the same readline-style set: ←/Ctrl-B, →/Ctrl-F, Home/Ctrl-A, End/Ctrl-E, Alt-←/Ctrl-←/Alt-B and Alt-→/Ctrl-→/Alt-F (word), Backspace/Ctrl-H, Delete/Ctrl-D, Ctrl-W/Alt-Backspace/Ctrl-Backspace (word before), Alt-D/Alt-Delete/Ctrl-Delete (word after), Ctrl-U (to start of line), Ctrl-K (to end of line). In the notes, Backspace at a line start, and Delete/Ctrl-K/Alt-D at a line end, join lines. Words are separated by whitespace. No key reads the system clipboard; text comes only from typing and terminal paste.
 
-**Masked editing** (the hidden password field, the passphrase field): the cursor is always at the end; typed text is appended; Backspace removes the last character; Ctrl-U, Ctrl-W, Alt-Backspace, Ctrl-Backspace clear everything; movement and forward-deletion keys do nothing. This keeps a hidden value's content from showing through cursor movement.
+**Masked editing** (the hidden password field and password rows, the passphrase field): the cursor is always at the end; typed text is appended; Backspace removes the last character; Ctrl-U, Ctrl-W, Alt-Backspace, Ctrl-Backspace clear everything; movement and forward-deletion keys do nothing. This keeps a hidden value's content from showing through cursor movement.
 
 **Line breaks**: typed line breaks in a single-line field are dropped. A paste into a single-line field loses one trailing line break (`\r\n`, `\n` or `\r`); a paste with a line break inside is refused with an inline error ("paste refused: <field> is a single line and the text has line breaks") and nothing changes. A paste into the notes has CRLF and CR turned into LF. A paste that isn't valid UTF-8 is refused. Values are otherwise kept exactly, control characters included.
 

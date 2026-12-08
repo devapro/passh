@@ -229,15 +229,17 @@ var srCLI = catalog{
 
 		// internal/cli/editcmd.go
 		"Edit an entry in the built-in form, or in $EDITOR": "Izmeni stavku u ugrađenom obrascu ili u $EDITOR",
-		"Edit an entry in the built-in form: password, username, url, tags and notes\n" +
-			"(ctrl+s saves, esc cancels, ctrl+r reveals the password, ctrl+g generates one).\n" +
+		"Edit an entry in the built-in form: password, more passwords, username, url,\n" +
+			"tags and notes (ctrl+s saves, esc cancels, ctrl+r reveals the passwords,\n" +
+			"ctrl+g generates one, ctrl+o adds a named password, ctrl+l renames it).\n" +
 			"\n" +
 			"--editor opens the entry's text form in $EDITOR instead, in a temporary file on\n" +
 			"tmpfs that is wiped afterwards. vim, neovim and nano get flags that keep them\n" +
 			"from writing swap, backup or history files. Where there is no tmpfs (macOS),\n" +
-			"the built-in form is used.": "Menja stavku u ugrađenom obrascu: lozinka, korisničko ime, url, oznake i\n" +
-			"beleške (ctrl+s čuva, esc otkazuje, ctrl+r prikazuje lozinku, ctrl+g je\n" +
-			"generiše).\n" +
+			"the built-in form is used.": "Menja stavku u ugrađenom obrascu: lozinka, dodatne lozinke, korisničko ime,\n" +
+			"url, oznake i beleške (ctrl+s čuva, esc otkazuje, ctrl+r prikazuje lozinke,\n" +
+			"ctrl+g generiše lozinku, ctrl+o dodaje imenovanu lozinku, ctrl+l je\n" +
+			"preimenuje).\n" +
 			"\n" +
 			"--editor umesto toga otvara tekstualni oblik stavke u $EDITOR, u privremenoj\n" +
 			"datoteci na tmpfs-u koja se posle briše. vim, neovim i nano dobijaju opcije\n" +

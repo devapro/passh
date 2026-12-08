@@ -46,6 +46,18 @@ var ruUI = catalog{
 		"ctrl+r show password":                                            "ctrl+r показать пароль",
 		"ctrl+g generate":                                                 "ctrl+g сгенерировать",
 		"%s (kept as they are; edit them with --editor)":                  "%s (сохраняются как есть; изменить их можно через --editor)",
+		"paste refused: the name is one line of text":                     "вставка отклонена: имя — одна строка текста",
+		"%s is not a valid name: use letters, digits, then also _ . -":                              "%s — недопустимое имя: используйте буквы, цифры, затем также _ . -",
+		"The entry already has a field %s.":                                                         "У записи уже есть поле %s.",
+		"Added the password field %s; type the password or press ctrl+g. An empty one isn't saved.": "Добавлено поле пароля %s; введите пароль или нажмите ctrl+g. Пустое поле не сохраняется.",
+		"Name of the new password:":                                                                 "Имя нового пароля:",
+		"enter add":                                                                                 "enter добавить",
+		"ctrl+o add password":                                                                       "ctrl+o добавить пароль",
+		"ctrl+l renames an additional password: move to one first.":                                 "ctrl+l переименовывает дополнительный пароль: сначала перейдите к нему.",
+		"Renamed %s to %s.":                                                                         "%s переименован в %s.",
+		"New name of %s:":                                                                           "Новое имя для %s:",
+		"enter rename":                                                                              "enter переименовать",
+		"ctrl+l rename":                                                                             "ctrl+l переименовать",
 
 		// internal/editor/run.go
 		"the entry form needs a terminal: %w": "для формы записи нужен терминал: %w",

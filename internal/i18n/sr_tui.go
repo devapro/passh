@@ -62,7 +62,13 @@ var srTUI = catalog{
 		"lock now (in a text field L is a letter)": "zaključaj odmah (u tekstualnom polju L je slovo)",
 		"this help":                                "ova pomoć",
 		"quit (locks)":                             "izađi (uz zaključavanje)",
-		"In the form: ctrl+s saves, esc cancels, ctrl+r shows the password, ctrl+g generates.":                  "U obrascu: ctrl+s čuva, esc otkazuje, ctrl+r prikazuje lozinku, ctrl+g generiše.",
+		"In the form: ctrl+s saves, esc cancels, ctrl+r shows the passwords, ctrl+g generates, ctrl+o adds a password, ctrl+l renames it.": "U obrascu: ctrl+s čuva, esc otkazuje, ctrl+r prikazuje lozinke, ctrl+g generiše, ctrl+o dodaje lozinku, ctrl+l je preimenuje.",
+		"Copy which password?":               "Koju lozinku kopirati?",
+		"%s has no other passwords.":         "%s nema drugih lozinki.",
+		"Not copied.":                        "Nije kopirano.",
+		"copy another password (asks which)": "kopiraj drugu lozinku (pita koju)",
+		"other pw":                           "druga loz.",
+		"any other key: cancel":              "bilo koji drugi taster: otkaži",
 		"Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere.": "U tekstualnim poljima (obrazac, pretraga, upiti) prvo Esc, pa L. Zaključavanje zbog neaktivnosti i signali deluju svuda.",
 
 		// internal/tui/view.go, lockscreen.go, printpage.go: key hints

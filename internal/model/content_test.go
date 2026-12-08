@@ -114,6 +114,15 @@ func TestIsSecret(t *testing.T) {
 		{"Password", "x", true}, // a custom field named like the password is masked too (CORE-009)
 		{"PASSWORD", "x", true},
 		{"passwords", "x", false},
+		{"password-admin", "x", true}, // named additional passwords (§4.2)
+		{"Password.pin", "x", true},
+		{"PASSWORD_old", "x", true},
+		{"password-", "x", false},
+		{"password-.", "x", true},
+		{"passwordadmin", "x", false},
+		{"my-password", "x", false},
+		{"pass-word", "x", false},
+		{"otp-backup", "x", false},
 		{"x", "otpauth:/", false},
 	}
 	for _, tt := range tests {
@@ -123,6 +132,19 @@ func TestIsSecret(t *testing.T) {
 	}
 	if !(Field{Key: "otp", Value: "x"}).IsSecret() || (Field{Key: "k", Value: "v"}).IsSecret() {
 		t.Error("Field.IsSecret")
+	}
+}
+
+func TestIsPasswordKey(t *testing.T) {
+	for k, want := range map[string]bool{
+		"password": true, "Password": true, "pa\u017f\u017fword": true, "password-admin": true,
+		"password.pin": true, "password_2": true, "PASSWORD-x-y": true, "pa\u017f\u017fword-x": true,
+		"password-": false, "password.": false, "passwords": false, "otp": false,
+		"admin-password": false, "-password": false, "": false, "pass": false,
+	} {
+		if got := IsPasswordKey(k); got != want {
+			t.Errorf("IsPasswordKey(%q) = %v, want %v", k, got, want)
+		}
 	}
 }
 

@@ -144,7 +144,7 @@ Where stdout itself matters: `show --field` (escaping and final newline), and `e
 - A path can be an entry and a folder at once (`work` and `work/github`).
 - Missing entry: `<path>: not found`; if the path is a folder: ``<path> is a folder, not an entry: list it with `passh ls <path>` ``.
 - Tags (`--tag`, `--add`, `--remove`, the `add` prompt): trimmed, NFC, non-empty, no comma, no control character (Cc); else exit 1 with `invalid tag: a tag can't be empty`, `invalid tag "<t>": it contains a comma` (a CSV-quoted `--tag '"a,b"'`), `invalid tag "<t>": it contains a control character` or `invalid tag "<t>": not valid UTF-8` (`<t>` Go-quoted). Several `--tag` must all match. (A CSV syntax error in a *strings* value is a usage error instead, [1.1](#11-parsing).)
-- Field names (`show --field`, `copy --field`), case-sensitive: `password`, `username`, `url`, `tags` (joined with `, `), `notes`, else the first custom field with exactly that key. Custom fields keyed `password` or `notes` are shadowed. Unknown: `<path> has no field "<f>"`, exit 1.
+- Field names (`show --field`, `copy --field`), case-sensitive: `password`, `username`, `url`, `tags` (joined with `, `), `notes`, else the first custom field with exactly that key (so `--field password-admin` reaches a named additional password). Custom fields keyed `password` or `notes` are shadowed. Unknown: `<path> has no field "<f>"`, exit 1.
 
 ## 2. Commands
 
@@ -307,7 +307,7 @@ With `--force`, the typed content replaces the old entry's content entirely: its
 
 Order: path; terminal; with `--editor`, the editor is looked up before unlocking (`$EDITOR`, `$VISUAL`, `vi`); without a tmpfs base, note `passh: <reason>; using the built-in form instead` and the form is used (S1); key; entry.
 
-- Built-in form ([tui.md](tui.md)): ctrl+s saves, esc cancels, ctrl+r reveals the password, ctrl+g generates one.
+- Built-in form ([tui.md §11](tui.md#11-entry-form-56)): ctrl+s saves, esc cancels, ctrl+r reveals the passwords, ctrl+g generates one, ctrl+o adds a named additional password and ctrl+l renames one (`password-<name>`, [vault-format.md §4.7](vault-format.md#47-changes-to-the-data)).
 - `--editor` ([agent-session.md §A6](agent-session.md#a6-external-editor-edit---editor-spec-56-s1)): for an editor passh can't make leak-safe, `warning: passh can't control backup, swap or history files of <name>: …` on `/dev/tty` first. Invalid text: `The entry isn't valid: <error>` and `Edit it again? [Y/n] `.
 
 Results: unchanged → `No change.`, exit 0; cancelled form → `cancelled; nothing was saved`, exit 1; other failure (editor exit status, declined retry, signal) → `nothing was saved: <error>`, exit 1; saved → `Saved <path>.`

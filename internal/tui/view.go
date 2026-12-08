@@ -572,6 +572,7 @@ var helpKeys = []keyHelp{
 	{"Space", i18n.Mark("select a tag (Tags view: AND)")},
 	{"/", i18n.Mark("fuzzy search, paths and tags")},
 	{"c  u", i18n.Mark("copy password / username")},
+	{"C", i18n.Mark("copy another password (asks which)")},
 	{"r", i18n.Mark("reveal secrets for 10 s")},
 	{"e  a", i18n.Mark("edit / add an entry")},
 	{"t", i18n.Mark("edit tags")},
@@ -601,7 +602,7 @@ func helpLines(p i18n.Printer, w int) []string {
 	}
 	out = append(out, "")
 	for _, n := range []string{
-		p.T("In the form: ctrl+s saves, esc cancels, ctrl+r shows the password, ctrl+g generates."),
+		p.T("In the form: ctrl+s saves, esc cancels, ctrl+r shows the passwords, ctrl+g generates, ctrl+o adds a password, ctrl+l renames it."),
 		p.T("Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere."),
 	} {
 		for _, l := range wrapText(n, max(min(w, helpNotesW), 1)) {
@@ -639,7 +640,11 @@ func (m *app) statusLines(w int) []string {
 		if m.confirm.kind == confirmRollback {
 			text = m.d.p.T("Warning: %s", text) + " " + m.d.p.T("Continue with this copy?")
 		}
-		lines := wrapText(sanitize.Line(text)+" [y/N]", w)
+		suffix := " [y/N]"
+		if m.confirm.kind == confirmPick {
+			suffix = ""
+		}
+		lines := wrapText(sanitize.Line(text)+suffix, w)
 		for _, l := range lines {
 			out = append(out, styleWarn.Render(l))
 		}
@@ -689,11 +694,12 @@ var (
 	hintsPrompt     = []keyHelp{{"Enter", i18n.Mark("ok")}, {"Esc", i18n.Mark("cancel")}}
 	hintsPrintSetup = []keyHelp{{"↑↓", i18n.Mark("move")}, {"space", i18n.Mark("choose")}, {"Enter", i18n.Mark("continue")}, {"Esc", i18n.Mark("cancel")}, {"L", i18n.Mark("lock")}}
 	hintsConfirm    = []keyHelp{{"y", i18n.Mark("yes")}, {"", i18n.Mark("any other key: no")}}
+	hintsPick       = []keyHelp{{"1–9", i18n.Mark("copy")}, {"", i18n.Mark("any other key: cancel")}}
 	hintsHelp       = []keyHelp{{"↑↓", i18n.Mark("scroll")}, {"", i18n.Mark("any other key closes")}}
 	hintsSearch     = []keyHelp{{"", i18n.Mark("type to search")}, {"↑↓", i18n.Mark("move")}, {"Enter", i18n.Mark("done")}, {"Esc", i18n.Mark("close")}}
 	hintsNarrowDet  = []keyHelp{{"Esc", i18n.Mark("back")}, {"c", i18n.Mark("copy")}, {"u", i18n.Mark("user")}, {"r", i18n.Mark("reveal")}, {"e", i18n.Mark("edit")}, {"?", i18n.Mark("help")}}
 	hintsNarrow     = []keyHelp{{"↵", i18n.Mark("open")}, {"c", i18n.Mark("copy")}, {"/", i18n.Mark("search")}, {"Tab", i18n.Mark("view")}, {"?", i18n.Mark("help")}, {"q", i18n.Mark("quit")}}
-	hintsDetail     = []keyHelp{{"Esc", i18n.Mark("back")}, {"↑↓", i18n.Mark("scroll")}, {"c", i18n.Mark("copy pw")}, {"u", i18n.Mark("copy user")}, {"r", i18n.Mark("reveal")}, {"e", i18n.Mark("edit")}, {"t", i18n.Mark("tags")}, {"d", i18n.Mark("delete")}, {"?", i18n.Mark("help")}}
+	hintsDetail     = []keyHelp{{"Esc", i18n.Mark("back")}, {"↑↓", i18n.Mark("scroll")}, {"c", i18n.Mark("copy pw")}, {"C", i18n.Mark("other pw")}, {"u", i18n.Mark("copy user")}, {"r", i18n.Mark("reveal")}, {"e", i18n.Mark("edit")}, {"t", i18n.Mark("tags")}, {"d", i18n.Mark("delete")}, {"?", i18n.Mark("help")}}
 	hintsMainEntry  = []keyHelp{{"c", i18n.Mark("copy pw")}, {"u", i18n.Mark("copy user")}, {"r", i18n.Mark("reveal")}, {"e", i18n.Mark("edit")}, {"a", i18n.Mark("add")}, {"t", i18n.Mark("tags")}, {"d", i18n.Mark("delete")}}
 	hintsMainApp    = []keyHelp{{"Tab", i18n.Mark("folders/tags")}, {"/", i18n.Mark("search")}, {"P", i18n.Mark("print")}, {"R", i18n.Mark("reload")}, {"L", i18n.Mark("lock")}, {"?", i18n.Mark("help")}, {"q", i18n.Mark("quit")}}
 )
@@ -706,6 +712,8 @@ func (m *app) footerLines(w int) []string {
 		hints = hintsPrompt
 	case m.printSetup != nil:
 		hints = hintsPrintSetup
+	case m.confirm != nil && m.confirm.kind == confirmPick:
+		hints = hintsPick
 	case m.confirm != nil:
 		hints = hintsConfirm
 	case m.help:

@@ -105,12 +105,24 @@ func IsReservedKey(k string) bool {
 }
 
 // IsSecret reports whether a value is masked like a password (§4.2, S5):
-// the password itself or a custom field named "password" in any case, an
-// "otp" field, and any value that is an otpauth:// URI.
+// the password itself, a password field (IsPasswordKey), an "otp" field
+// (any case), and any value that is an otpauth:// URI.
 func IsSecret(key, value string) bool {
-	return strings.EqualFold(key, FieldPassword) ||
+	return IsPasswordKey(key) ||
 		strings.EqualFold(key, FieldOTP) ||
 		IsOTPAuthURI(value)
+}
+
+// IsPasswordKey reports whether a custom field with key k is an additional
+// password of its entry (§4.2): k is "password", or "password" followed by
+// "-", "." or "_" and a name ("password-admin", "Password.pin"), the word
+// in any case. The entry form edits these fields (§5.6).
+func IsPasswordKey(k string) bool {
+	if strings.EqualFold(k, FieldPassword) {
+		return true
+	}
+	i := strings.IndexAny(k, "-._")
+	return i > 0 && i < len(k)-1 && strings.EqualFold(k[:i], FieldPassword)
 }
 
 // IsSecret reports whether the field's value is masked like a password.
