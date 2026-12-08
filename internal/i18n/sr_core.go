@@ -262,6 +262,7 @@ var srCore = catalog{
 		"this copy is older than one seen before on this machine (r%d of %s; seen r%d of %s). If you didn't restore it on purpose, the file may have been replaced.": "ova kopija je starija od one koja je ranije viđena na ovom računaru (r%d od %s; viđena je r%d od %s). Ako je niste namerno vratili, datoteka je možda zamenjena.",
 		"the rollback record %v; a new one is started, so older copies aren't detected this time":                                                                    "evidencija revizija %v; započeta je nova, pa ovaj put starije kopije neće biti prepoznate",
 		"the rollback record can't be used, so older copies aren't detected: %v":                                                                                     "evidencija revizija ne može da se koristi, pa starije kopije neće biti prepoznate: %v",
+
 		"the rollback record wasn't updated: %v":                         "evidencija revizija nije ažurirana: %v",
 		"opening the vault: %w":                                          "otvaranje trezora: %w",
 		"the key block is damaged; setting a new passphrase rewrites it": "blok ključa je oštećen; postavljanje nove pristupne fraze će ga ponovo zapisati",

@@ -261,6 +261,7 @@ var ruCore = catalog{
 		"this copy is older than one seen before on this machine (r%d of %s; seen r%d of %s). If you didn't restore it on purpose, the file may have been replaced.": "эта копия старше той, что уже открывалась на этом компьютере (r%d от %s; ранее была r%d от %s). Если вы не восстанавливали её намеренно, файл мог быть подменён.",
 		"the rollback record %v; a new one is started, so older copies aren't detected this time":                                                                    "журнал ревизий %v; начат новый, поэтому на этот раз старые копии не распознаются",
 		"the rollback record can't be used, so older copies aren't detected: %v":                                                                                     "журнал ревизий нельзя использовать, поэтому старые копии не распознаются: %v",
+
 		"the rollback record wasn't updated: %v":                         "журнал ревизий не обновлён: %v",
 		"opening the vault: %w":                                          "открытие хранилища: %w",
 		"the key block is damaged; setting a new passphrase rewrites it": "блок ключа повреждён; новая парольная фраза перезапишет его",
