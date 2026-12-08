@@ -169,8 +169,9 @@ func TestRecoverySheet(t *testing.T) {
 	s.answer("Passphrase:", fixturePass)
 	r = s.waitOK()
 	mustContain(t, "recovery-key print > file", r.out, "Wrote the paper recovery key to stdout.")
-	if r.stdout != sheet {
-		t.Errorf("redirected sheet differs from the -o file:\n%q\nwant\n%q", r.stdout, sheet)
+	// The two sheets are printed seconds apart, so their minutes may differ.
+	if got, want := sheetTime.ReplaceAllString(r.stdout, "TIME"), sheetTime.ReplaceAllString(sheet, "TIME"); got != want {
+		t.Errorf("redirected sheet differs from the -o file:\n%q\nwant\n%q", got, want)
 	}
 
 	// Criterion 9, paper key: write the key as one line, then run the
@@ -264,6 +265,9 @@ func freePort(t *testing.T, addr netip.Addr) int {
 	defer ln.Close()
 	return ln.Addr().(*net.TCPAddr).Port
 }
+
+// sheetTime matches the time printed on a sheet (header and "printed" line).
+var sheetTime = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}`)
 
 var urlRE = regexp.MustCompile(`https://[0-9.]+:[0-9]+/p/[A-Za-z0-9_-]+`)
 
