@@ -514,6 +514,10 @@ func rebase(cur, orig, edited model.Entry) model.Entry {
 	if edited.Notes != orig.Notes {
 		out.Notes = edited.Notes
 	}
+	if !model.FieldsEqual(edited.Fields, orig.Fields) {
+		// The form changed a password field (§5.6): the user's fields win.
+		out.Fields = edited.Clone().Fields
+	}
 	return out
 }
 

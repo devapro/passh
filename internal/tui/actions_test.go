@@ -570,6 +570,20 @@ func TestRebase(t *testing.T) {
 	if got.Password != "p2" || got.URL != "url2" || got.Username != "u" || !slices.Equal(got.Tags, []string{"b"}) || got.Notes != "n2" {
 		t.Fatalf("rebase: %+v", got)
 	}
+
+	// Custom fields: the reloaded ones unless the form changed a password
+	// field, then the user's.
+	orig.Fields = []model.Field{{Key: "pin", Value: "1"}, {Key: "password-admin", Value: "a"}}
+	cur = orig.Clone()
+	cur.Fields[0].Value = "2"
+	if got := rebase(cur, orig, orig.Clone()); !model.FieldsEqual(got.Fields, cur.Fields) {
+		t.Fatalf("unchanged fields: %+v", got.Fields)
+	}
+	edited = orig.Clone()
+	edited.Fields[1].Value = "b"
+	if got := rebase(cur, orig, edited); !model.FieldsEqual(got.Fields, edited.Fields) {
+		t.Fatalf("changed password field: %+v", got.Fields)
+	}
 }
 
 func TestStatusExpires(t *testing.T) {

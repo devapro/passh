@@ -272,7 +272,8 @@ A **field's** unknown keys live in the field. When new content replaces an entry
 | Change | Fields afterwards |
 |---|---|
 | `edit --editor` | each field of the new text takes, if there is one, the first stored field with the same key and value not yet taken (stored order), unknown keys included; so a reordered list keeps them, duplicates pair up one to one in order, and a field whose key or value changed loses them |
-| the TUI form, `tag`, `mv`, `generate --force` | stored fields unchanged (the form doesn't edit custom fields) |
+| the TUI form and `passh edit` | other fields unchanged; an additional password (§4.7) the user changed takes the new value in place, unknown keys kept; one the user emptied is removed; one added with Ctrl-O is appended at the end (without unknown keys) unless left empty; untouched ones, empty ones included, stay exactly |
+| `tag`, `mv`, `generate --force` | stored fields unchanged |
 | `add --force`, `import pass --overwrite` | the new content's fields only: the prompts of `add` enter none, so the old fields go, unknown keys included; an imported field never has unknown keys. The entry's own unknown keys stay |
 
 ### 4.6 Serialization (what passh writes)
@@ -299,7 +300,7 @@ Informative: readers MUST NOT depend on this, and another writer may lay out its
 
 Add-with-overwrite, edit and tag edit save nothing when nothing would change (same values, tags, fields and unknown keys): no new revision, no backup. The CLI's status line and exit status don't change (`add --force` with identical content still prints `Saved <path>.` and exits 0). Exception: `import pass --overwrite` saves a new revision even when nothing changed (known issue, see [docs/reviews/2026-11-16-spec-audit.md](../reviews/2026-11-16-spec-audit.md) #7). Move and remove always save. Listings are sorted by path (§6.2), independent of the array order.
 
-**Field lookup** (`show --field`, [cli.md](cli.md)): `password`, `username`, `url`, `notes` give the standard value, `tags` the tags joined with `, `; any other name gives the first custom field with exactly that key (case-sensitive). **Masked like a password** (S5, print, Bitwarden hidden fields): the password, custom fields keyed `password` or `otp` in any case, and any value starting with `otpauth://` (scheme in any case).
+**Field lookup** (`show --field`, [cli.md](cli.md)): `password`, `username`, `url`, `notes` give the standard value, `tags` the tags joined with `, `; any other name gives the first custom field with exactly that key (case-sensitive). **Additional passwords**: custom fields whose key is `password`, or `password` then one of `-` `.` `_` and at least one more character (`password-admin`, `Password.pin`, `password_2`; `password` compared with Unicode simple folding, so in any case). Not: `passwords`, `password-`, `admin-password`. **Masked like a password** (S5, print, Bitwarden hidden fields): the password, the additional passwords, custom fields keyed `otp` in any case, and any value starting with `otpauth://` (scheme in any case).
 
 ## 5. Entry text form (§4.3)
 

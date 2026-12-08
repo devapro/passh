@@ -144,7 +144,7 @@ func TestFormFieldsListWraps(t *testing.T) {
 				if rest, ok := strings.CutPrefix(line, "    fields  "); ok {
 					got = append(got, rest)
 					for _, next := range lines[i+1:] {
-						cont, ok := strings.CutPrefix(next, strings.Repeat(" ", prefixWidth))
+						cont, ok := strings.CutPrefix(next, strings.Repeat(" ", f.prefixWidth()))
 						if !ok || cont == "" || strings.HasPrefix(cont, " ") {
 							break
 						}
@@ -169,7 +169,7 @@ func TestFormFieldsListWraps(t *testing.T) {
 		if n := len(strings.Split(v, "\n")); n > 12 {
 			t.Errorf("%s 30x12: %d lines", l, n)
 		}
-		if !regexp.MustCompile(`(?m)^ {4}fields  .*\n( {12}.*\n)*? {12}\S.*…$`).MatchString(v) {
+		if !regexp.MustCompile(`(?m)^ {4}fields  (.*\n( {12}.*\n)*? {12}\S)?.*…$`).MatchString(v) {
 			t.Errorf("%s 30x12: the cut list isn't marked:\n%s", l, v)
 		}
 	}

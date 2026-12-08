@@ -197,9 +197,16 @@ func sameContent(a, b Entry) bool {
 		a.URL == b.URL &&
 		a.Notes == b.Notes &&
 		slices.Equal(a.Tags, b.Tags) &&
-		slices.EqualFunc(a.Fields, b.Fields, func(x, y Field) bool {
-			return x.Key == y.Key && x.Value == y.Value && extraEqual(x.extra, y.extra)
-		})
+		FieldsEqual(a.Fields, b.Fields)
+}
+
+// FieldsEqual reports whether two lists of custom fields are identical:
+// the same keys and values in the same order, with the same unknown keys.
+// A nil and an empty list are equal.
+func FieldsEqual(a, b []Field) bool {
+	return slices.EqualFunc(a, b, func(x, y Field) bool {
+		return x.Key == y.Key && x.Value == y.Value && extraEqual(x.extra, y.extra)
+	})
 }
 
 // extraEqual compares unknown keys. Values are stored compacted, so equal

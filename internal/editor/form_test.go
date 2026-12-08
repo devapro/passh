@@ -2,6 +2,7 @@ package editor
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -533,5 +534,181 @@ func TestFormNoWindowSizeHandling(t *testing.T) {
 	f.Update(tea.WindowSizeMsg{Width: 200, Height: 100})
 	if f.width != 50 || f.height != 20 {
 		t.Fatal("the form took the window size; the host sets it")
+	}
+}
+
+// passwordsEntry has a password field with an unknown key between two other
+// fields, and an untouched empty one at the end.
+func passwordsEntry(t *testing.T) model.Entry {
+	t.Helper()
+	var e model.Entry
+	js := `{"id":"0f6c0000-0000-4000-8000-000000000002","path":"bank","password":"main",
+		"fields":[{"key":"recovery-email","value":"me@example.com"},{"key":"password-admin","value":"adm1n","x-note":1},
+		{"key":"pin","value":"1234"},{"key":"Password.old","value":""}],
+		"created_at":"2026-01-02T03:04:05Z","updated_at":"2026-01-02T03:04:05Z"}`
+	if err := json.Unmarshal([]byte(js), &e); err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func TestFormPasswordRows(t *testing.T) {
+	e := passwordsEntry(t)
+	f := NewForm(e, FormOptions{})
+	f.SetSize(80, 24)
+	v := plain(f)
+	for _, want := range []string{"password-admin  ••••••••", "Password.old  (empty)", "fields  recovery-email, pin (kept"} {
+		if !strings.Contains(v, want) {
+			t.Errorf("missing %q:\n%s", want, v)
+		}
+	}
+	if strings.Contains(v, "adm1n") {
+		t.Fatalf("a password row shows its value:\n%s", v)
+	}
+	if f.Changed() {
+		t.Fatal("a new form reports changes")
+	}
+
+	// Unchanged: the fields come back exactly, unknown keys and the empty
+	// password row included.
+	press(t, f, "ctrl+s")
+	if got := saved(t, f); !got.Equal(e) {
+		t.Fatalf("untouched form changed the entry:\n%s", jsonOf(t, got))
+	}
+
+	// Edit the row (masked editing: typing appends) and reveal it.
+	f = NewForm(e, FormOptions{})
+	press(t, f, "tab")
+	if field, x := f.at(f.focus); field != fieldPassword || x != 0 || !f.masked() {
+		t.Fatalf("tab from the password: field %d row %d", field, x)
+	}
+	typeText(f, "!")
+	press(t, f, "ctrl+r")
+	if v := plain(f); !strings.Contains(v, "adm1n!") || !strings.Contains(v, "main") {
+		t.Fatalf("ctrl+r doesn't show every password:\n%s", v)
+	}
+	press(t, f, "tab", "tab", "ctrl+u") // Password.old stays empty; then username
+	typeText(f, "bob")
+	press(t, f, "ctrl+s")
+	got := saved(t, f)
+	want := e.Clone()
+	want.Username, want.Fields[1].Value = "bob", "adm1n!"
+	if !got.Equal(want) || jsonOf(t, got) != jsonOf(t, want) {
+		t.Fatalf("result\n%s\nwant\n%s", jsonOf(t, got), jsonOf(t, want))
+	}
+
+	// Emptying a row removes the field.
+	f = NewForm(e, FormOptions{})
+	press(t, f, "tab", "ctrl+u", "ctrl+s")
+	got = saved(t, f)
+	if len(got.Fields) != 3 || got.Fields[1].Key != "pin" || got.Fields[2].Key != "Password.old" {
+		t.Fatalf("after emptying password-admin: %s", jsonOf(t, got))
+	}
+}
+
+func TestFormAddPassword(t *testing.T) {
+	e := passwordsEntry(t)
+	f := NewForm(e, FormOptions{Gen: gen.Options{Length: 12}})
+	f.SetSize(80, 24)
+	press(t, f, "ctrl+o")
+	if v := plain(f); !strings.Contains(v, "Name of the new password: password-") || !strings.Contains(v, "enter add") {
+		t.Fatalf("no name question:\n%s", v)
+	}
+	// Esc closes the question only.
+	press(t, f, "esc")
+	if f.Done() || f.naming != nil || f.Changed() {
+		t.Fatalf("esc in the name question: done %v, naming %v", f.Done(), f.naming != nil)
+	}
+
+	// Invalid and taken names keep the question open.
+	press(t, f, "ctrl+o")
+	typeText(f, "a b")
+	press(t, f, "enter")
+	if f.naming == nil || !strings.Contains(plain(f), "not a valid name") {
+		t.Fatalf("invalid name accepted:\n%s", plain(f))
+	}
+	press(t, f, "ctrl+u")
+	typeText(f, "admin")
+	press(t, f, "enter")
+	if f.naming == nil || !strings.Contains(plain(f), "already has a field password-admin") {
+		t.Fatalf("taken name accepted:\n%s", plain(f))
+	}
+	press(t, f, "ctrl+u")
+	paste(f, "wifi\n")
+	press(t, f, "enter")
+	if f.naming != nil {
+		t.Fatalf("name question still open:\n%s", plain(f))
+	}
+	if field, x := f.at(f.focus); field != fieldPassword || x != 2 || f.extras[x].key != "password-wifi" {
+		t.Fatalf("focus after adding: field %d row %d", field, x)
+	}
+	if !f.Changed() {
+		t.Error("adding a row isn't a change")
+	}
+	press(t, f, "ctrl+g")
+	if n := len(f.extras[2].in.value); n != 12 || f.in[fieldPassword].String() != "main" {
+		t.Fatalf("ctrl+g on the new row: %d characters, password %q", n, f.in[fieldPassword].String())
+	}
+
+	// A second added row left empty is dropped; a full key is taken as is.
+	press(t, f, "ctrl+o")
+	typeText(f, "password.spare")
+	press(t, f, "enter")
+	if f.extras[3].key != "password.spare" {
+		t.Fatalf("key %q", f.extras[3].key)
+	}
+	press(t, f, "ctrl+s")
+	got := saved(t, f)
+	if len(got.Fields) != 5 || got.Fields[4].Key != "password-wifi" || len(got.Fields[4].Value) != 12 {
+		t.Fatalf("result fields: %s", jsonOf(t, got))
+	}
+	if !got.Fields[4].IsSecret() {
+		t.Error("the added field isn't a secret")
+	}
+
+	// An empty name gives "password"; it may repeat.
+	f = NewForm(model.Entry{}, FormOptions{})
+	press(t, f, "ctrl+o", "enter")
+	typeText(f, "second")
+	press(t, f, "shift+tab")
+	typeText(f, "first")
+	press(t, f, "ctrl+s")
+	got = saved(t, f)
+	if got.Password != "first" || len(got.Fields) != 1 || got.Fields[0].Key != "password" || got.Fields[0].Value != "second" {
+		t.Fatalf("result: %+v", got)
+	}
+}
+
+func TestFormPasswordRowsLayout(t *testing.T) {
+	e := passwordsEntry(t)
+	e.Fields = append(e.Fields, model.Field{Key: "password-a-very-long-name-indeed", Value: "x"})
+	for _, size := range [][2]int{{80, 24}, {40, 16}, {30, 12}} {
+		w, h := size[0], size[1]
+		f := NewForm(e, FormOptions{Title: "edit bank"})
+		f.SetSize(w, h)
+		for pos := range f.slots() {
+			f.focus = pos
+			f.scroll()
+			lines := strings.Split(plain(f), "\n")
+			if len(lines) > h {
+				t.Errorf("%dx%d focus %d: %d lines", w, h, pos, len(lines))
+			}
+			for _, l := range lines {
+				if ansi.StringWidth(l) > w {
+					t.Errorf("%dx%d: line wider than the terminal: %q", w, h, l)
+				}
+			}
+		}
+		press(t, f, "ctrl+o")
+		typeText(f, strings.Repeat("n", 50))
+		for _, l := range strings.Split(plain(f), "\n") {
+			if ansi.StringWidth(l) > w {
+				t.Errorf("%dx%d naming: line wider than the terminal: %q", w, h, l)
+			}
+		}
+	}
+	f := NewForm(e, FormOptions{})
+	if v := plain(f); !strings.Contains(v, "password-a-very…  ••••••••") {
+		t.Errorf("long key not cut:\n%s", v)
 	}
 }

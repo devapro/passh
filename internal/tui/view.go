@@ -601,7 +601,7 @@ func helpLines(p i18n.Printer, w int) []string {
 	}
 	out = append(out, "")
 	for _, n := range []string{
-		p.T("In the form: ctrl+s saves, esc cancels, ctrl+r shows the password, ctrl+g generates."),
+		p.T("In the form: ctrl+s saves, esc cancels, ctrl+r shows the passwords, ctrl+g generates, ctrl+o adds a password."),
 		p.T("Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere."),
 	} {
 		for _, l := range wrapText(n, max(min(w, helpNotesW), 1)) {

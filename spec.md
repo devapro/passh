@@ -9,7 +9,7 @@
 
 | Version | Changes |
 |---|---|
-| v0.6 | **No GnuPG, no git, no pass compatibility** (owner decision). The store is now one self-contained text file, `vault.passh`, encrypted with age in two layers: a vault key protected by the passphrase, and the data encrypted to that key (ADR-6). Entry names and tags are encrypted too. **Added:** reliable saving (atomic write with a read-back check, change detection, automatic backups), `verify`, `backup`, `backups`, `passwd`, `rekey`, a paper recovery key with `recover`, a passh agent started by `unlock` in place of gpg-agent (ADR-8), and a one-way `import pass`. **Removed:** the pass layout and `.gpg-id`, the tag index and `reindex`, git and `sync`, the `archive` export and `--encrypt-to`, the `[git]` and `[gpg]` config sections. TOTP moves to v1.1. **Also:** an optional rollback warning (`[rollback]`, §4.10), the design of `passh merge` for v1.1 (§4.11), and the agent's socket in the state folder, not `$XDG_RUNTIME_DIR` (§5.3). Closes open questions 2–4 of v0.5. The v0.5 design is kept in `archive/`. **2026-11-16:** the text was aligned with the implementation after an audit, normative appendices with the exact formats and behaviour were added in `docs/spec/` (§1.1), and the questions the audit raised are in §14 |
+| v0.6 | **No GnuPG, no git, no pass compatibility** (owner decision). The store is now one self-contained text file, `vault.passh`, encrypted with age in two layers: a vault key protected by the passphrase, and the data encrypted to that key (ADR-6). Entry names and tags are encrypted too. **Added:** reliable saving (atomic write with a read-back check, change detection, automatic backups), `verify`, `backup`, `backups`, `passwd`, `rekey`, a paper recovery key with `recover`, a passh agent started by `unlock` in place of gpg-agent (ADR-8), and a one-way `import pass`. **Removed:** the pass layout and `.gpg-id`, the tag index and `reindex`, git and `sync`, the `archive` export and `--encrypt-to`, the `[git]` and `[gpg]` config sections. TOTP moves to v1.1. **Also:** an optional rollback warning (`[rollback]`, §4.10), the design of `passh merge` for v1.1 (§4.11), and the agent's socket in the state folder, not `$XDG_RUNTIME_DIR` (§5.3). Closes open questions 2–4 of v0.5. The v0.5 design is kept in `archive/`. **2026-11-16:** the text was aligned with the implementation after an audit, normative appendices with the exact formats and behaviour were added in `docs/spec/` (§1.1), and the questions the audit raised are in §14. **2026-12-08:** an entry can hold more passwords: custom fields keyed `password` or `password-<name>` (also `.` or `_`) are masked like the password, and the form adds and edits them (§4.2, §5.6; owner decision) |
 | v0.5 | Plain CLI tool on a pass-compatible store (superseded by v0.6) |
 | v0.4 | Print page, Docker deployment, config/remote admin commands (superseded by v0.5) |
 | v0.3 | Second security review: restricted SSH model, signed history, bundled key (superseded by v0.5) |
@@ -226,7 +226,7 @@ The plaintext of the data block:
 
 - `vault_id` is random, set by `init` and never changed, not even by `rekey`. `revision` grows by 1 on every save.
 - Each entry has a random `id` that stays the same across edits and moves, plus `created_at` and `updated_at`.
-- `fields` holds the other `key: value` pairs as an ordered list; keys may repeat. `otp` is reserved for TOTP (v1.1); its values and `otpauth://` values are masked like passwords.
+- `fields` holds the other `key: value` pairs as an ordered list; keys may repeat. **Additional passwords** are fields keyed `password` or `password` followed by `-`, `.` or `_` and a name (`password-admin`, `password.pin`; the word in any case): they are masked like the password, `show --field`/`copy --field password-admin` reach them, and the form edits them (§5.6). `otp` is reserved for TOTP (v1.1); its values and `otpauth://` values are masked like passwords.
 - `deleted` keeps a tombstone (only `id` and time, no data) for each removed entry, so `passh merge` can tell "deleted here" from "added there" (§4.11).
 - Unknown keys, at any level, are kept on save, so an older passh doesn't drop what a newer one wrote. A `version` higher than passh knows is refused with "made by a newer passh".
 - The data is checked on every open and before every save. `password`, `username`, `url` and field values are single lines; tags are normalized to NFC, trimmed and de-duplicated (§4.4); no custom field is named `username`, `url` or `tags` (in any case). Data that breaks a rule is invalid ("data is damaged", §4.5). A later passh that relaxes a rule (multi-line values, fewer reserved keys, new value types) MUST raise the data `version`, so that this version refuses such data as newer instead of reporting it as damaged.
@@ -492,7 +492,7 @@ How each rule is met: [agent-session.md §A9](docs/spec/agent-session.md#a9-safe
 
 ### 5.6 Editing
 
-- `passh edit <path>` opens a built-in form: separate fields for password, username, url and tags, and a text area for notes. Single-line fields reject newlines.
+- `passh edit <path>` opens a built-in form: separate fields for password, the additional passwords (§4.2), username, url and tags, and a text area for notes. Single-line fields reject newlines. Ctrl-O adds a named additional password (`password-<name>`); an additional password emptied in the form is removed on save. Other custom fields are kept as they are.
 - `passh edit --editor <path>` opens the entry's text form (§4.3) in `$EDITOR` (else `$VISUAL`, else `vi`), split into words without a shell, with a temporary file under S1. It adds leak-safe flags for known editors:
   - vim: `-n -u NONE -i NONE -c "set nobackup nowritebackup noundofile noswapfile"`;
   - neovim: `-n --clean -i NONE -c "set nobackup nowritebackup noundofile noswapfile"`;
@@ -616,7 +616,7 @@ Every format is plaintext unless `--age <recipient>` encrypts it to an age publi
 Mapping:
 
 - `csv`: tags are joined with `, `; custom fields have no column and are left out, with a warning.
-- `bitwarden-json`: folders become Bitwarden folders named by their path (`work/sub`), and every ancestor folder is listed too; `login.totp` is the first field named `otp` (in any case), or else the first value starting with `otpauth://`; other fields become custom fields, hidden when the key is `password` or `otp` (in any case) or the value starts with `otpauth://`; tags become one custom field `tags`, joined with `, `.
+- `bitwarden-json`: folders become Bitwarden folders named by their path (`work/sub`), and every ancestor folder is listed too; `login.totp` is the first field named `otp` (in any case), or else the first value starting with `otpauth://`; other fields become custom fields, hidden when the field is an additional password (§4.2) or keyed `otp` (in any case), or the value starts with `otpauth://`; tags become one custom field `tags`, joined with `, `.
 
 Rules:
 

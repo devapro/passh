@@ -62,8 +62,8 @@ var ruTUI = catalog{
 		"lock now (in a text field L is a letter)": "заблокировать сейчас (в текстовом поле L — это буква)",
 		"this help":                                "эта справка",
 		"quit (locks)":                             "выйти (с блокировкой)",
-		"In the form: ctrl+s saves, esc cancels, ctrl+r shows the password, ctrl+g generates.":                  "В форме: ctrl+s сохраняет, esc отменяет, ctrl+r показывает пароль, ctrl+g генерирует.",
-		"Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere.": "В текстовых полях (форма, поиск, запросы) сначала Esc, затем L. Блокировка по бездействию и сигналы срабатывают где угодно.",
+		"In the form: ctrl+s saves, esc cancels, ctrl+r shows the passwords, ctrl+g generates, ctrl+o adds a password.": "В форме: ctrl+s сохраняет, esc отменяет, ctrl+r показывает пароли, ctrl+g генерирует, ctrl+o добавляет пароль.",
+		"Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere.":         "В текстовых полях (форма, поиск, запросы) сначала Esc, затем L. Блокировка по бездействию и сигналы срабатывают где угодно.",
 
 		// internal/tui/view.go, lockscreen.go, printpage.go: key hints
 		// (the keys themselves are the same in every language)
