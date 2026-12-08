@@ -93,6 +93,50 @@ func TestCopy(t *testing.T) {
 
 // A timed clear that failed is shown as a failure, never as "Clipboard
 // cleared." (S6; review TUI-004).
+// C copies an additional password: at once when there is one, else after
+// asking which by its number.
+func TestCopyOtherPassword(t *testing.T) {
+	entries := sampleEntries()
+	entries = append(entries,
+		entry("bank/one", func(e *model.Entry) {
+			e.Fields = []model.Field{{Key: "pin", Value: "1"}, {Key: "password-admin", Value: "adm1n"}, {Key: "password.old", Value: ""}}
+		}),
+		entry("bank/two", func(e *model.Entry) {
+			e.Fields = []model.Field{{Key: "password-a", Value: "first-a"}, {Key: "note", Value: "x"}, {Key: "Password.b", Value: "second-b"}}
+		}))
+	h := newHarness(t, entries)
+
+	h.selectPath("work/github")
+	h.press("C")
+	h.contains("work/github has no other passwords.")
+
+	h.selectPath("bank/one")
+	h.press("C")
+	if len(h.clip.copies) != 1 || h.clip.copies[0].value != "adm1n" {
+		t.Fatalf("copies %+v", h.clip.copies)
+	}
+	h.contains("Password-admin copied · clears in 30 s")
+	h.lacks("adm1n")
+
+	h.selectPath("bank/two")
+	h.press("C")
+	h.contains("Copy which password? 1 password-a · 2 Password.b")
+	h.contains("any other key: cancel")
+	h.press("x")
+	h.contains("Not copied.")
+	h.press("C", "3")
+	h.contains("Not copied.")
+	if len(h.clip.copies) != 1 {
+		t.Fatalf("a wrong answer copied: %+v", h.clip.copies)
+	}
+	h.press("C", "2")
+	if len(h.clip.copies) != 2 || h.clip.copies[1].value != "second-b" {
+		t.Fatalf("copies %+v", h.clip.copies)
+	}
+	h.contains("Password.b copied")
+	h.lacks("second-b")
+}
+
 func TestCopyClearFailureShown(t *testing.T) {
 	h := newHarness(t, sampleEntries())
 	h.selectPath("work/github")

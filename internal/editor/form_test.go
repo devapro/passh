@@ -712,3 +712,69 @@ func TestFormPasswordRowsLayout(t *testing.T) {
 		t.Errorf("long key not cut:\n%s", v)
 	}
 }
+
+func TestFormRenamePassword(t *testing.T) {
+	e := passwordsEntry(t)
+	f := NewForm(e, FormOptions{})
+	f.SetSize(80, 24)
+
+	// Not on a password row.
+	press(t, f, "ctrl+l")
+	if f.naming != nil || !strings.Contains(plain(f), "move to one first") {
+		t.Fatalf("ctrl+l on the password:\n%s", plain(f))
+	}
+
+	press(t, f, "tab") // password-admin
+	if !strings.Contains(plain(f), "ctrl+l rename") {
+		t.Errorf("no ctrl+l hint on a password row:\n%s", plain(f))
+	}
+	press(t, f, "ctrl+l")
+	if v := plain(f); !strings.Contains(v, "New name of password-admin: password-admin") || !strings.Contains(v, "enter rename") {
+		t.Fatalf("rename question:\n%s", v)
+	}
+	press(t, f, "enter") // the same name: nothing changes
+	if f.naming != nil || f.Changed() {
+		t.Fatal("renaming to the same name is a change")
+	}
+
+	press(t, f, "ctrl+l", "ctrl+u")
+	typeText(f, "Password.old") // taken by the other row
+	press(t, f, "enter")
+	if f.naming == nil || !strings.Contains(plain(f), "already has a field Password.old") {
+		t.Fatalf("taken name accepted:\n%s", plain(f))
+	}
+	press(t, f, "esc")
+	if f.naming != nil || f.Done() || f.extras[0].key != "password-admin" {
+		t.Fatal("esc in the rename question")
+	}
+
+	press(t, f, "ctrl+l", "ctrl+u")
+	typeText(f, "root")
+	press(t, f, "enter")
+	if v := plain(f); !strings.Contains(v, "Renamed password-admin to password-root.") || !strings.Contains(v, "password-root  ••••••••  changed") {
+		t.Fatalf("after renaming:\n%s", v)
+	}
+	if !f.Changed() {
+		t.Error("a rename isn't a change")
+	}
+	press(t, f, "ctrl+s")
+	got := saved(t, f)
+	want := e.Clone()
+	want.Fields[1].Key = "password-root" // same place, value and unknown keys
+	if !got.Equal(want) || jsonOf(t, got) != jsonOf(t, want) {
+		t.Fatalf("result\n%s\nwant\n%s", jsonOf(t, got), jsonOf(t, want))
+	}
+
+	// An added row can be renamed too.
+	f = NewForm(model.Entry{}, FormOptions{})
+	press(t, f, "ctrl+o")
+	typeText(f, "a")
+	press(t, f, "enter")
+	typeText(f, "v")
+	press(t, f, "ctrl+l", "ctrl+u")
+	typeText(f, "b")
+	press(t, f, "enter", "ctrl+s")
+	if got := saved(t, f); len(got.Fields) != 1 || got.Fields[0].Key != "password-b" || got.Fields[0].Value != "v" {
+		t.Fatalf("result: %+v", got.Fields)
+	}
+}

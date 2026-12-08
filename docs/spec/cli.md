@@ -307,7 +307,7 @@ With `--force`, the typed content replaces the old entry's content entirely: its
 
 Order: path; terminal; with `--editor`, the editor is looked up before unlocking (`$EDITOR`, `$VISUAL`, `vi`); without a tmpfs base, note `passh: <reason>; using the built-in form instead` and the form is used (S1); key; entry.
 
-- Built-in form ([tui.md §11](tui.md#11-entry-form-56)): ctrl+s saves, esc cancels, ctrl+r reveals the passwords, ctrl+g generates one, ctrl+o adds a named additional password (`password-<name>`, [vault-format.md §4.7](vault-format.md#47-changes-to-the-data)).
+- Built-in form ([tui.md §11](tui.md#11-entry-form-56)): ctrl+s saves, esc cancels, ctrl+r reveals the passwords, ctrl+g generates one, ctrl+o adds a named additional password and ctrl+l renames one (`password-<name>`, [vault-format.md §4.7](vault-format.md#47-changes-to-the-data)).
 - `--editor` ([agent-session.md §A6](agent-session.md#a6-external-editor-edit---editor-spec-56-s1)): for an editor passh can't make leak-safe, `warning: passh can't control backup, swap or history files of <name>: …` on `/dev/tty` first. Invalid text: `The entry isn't valid: <error>` and `Edit it again? [Y/n] `.
 
 Results: unchanged → `No change.`, exit 0; cancelled form → `cancelled; nothing was saved`, exit 1; other failure (editor exit status, declined retry, signal) → `nothing was saved: <error>`, exit 1; saved → `Saved <path>.`

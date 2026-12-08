@@ -53,6 +53,11 @@ var ruUI = catalog{
 		"Name of the new password:":                                                                 "Имя нового пароля:",
 		"enter add":                                                                                 "enter добавить",
 		"ctrl+o add password":                                                                       "ctrl+o добавить пароль",
+		"ctrl+l renames an additional password: move to one first.":                                 "ctrl+l переименовывает дополнительный пароль: сначала перейдите к нему.",
+		"Renamed %s to %s.":                                                                         "%s переименован в %s.",
+		"New name of %s:":                                                                           "Новое имя для %s:",
+		"enter rename":                                                                              "enter переименовать",
+		"ctrl+l rename":                                                                             "ctrl+l переименовать",
 
 		// internal/editor/run.go
 		"the entry form needs a terminal: %w": "для формы записи нужен терминал: %w",

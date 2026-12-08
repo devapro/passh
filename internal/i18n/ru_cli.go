@@ -231,7 +231,7 @@ var ruCLI = catalog{
 		"Edit an entry in the built-in form, or in $EDITOR": "Изменить запись во встроенной форме или в $EDITOR",
 		"Edit an entry in the built-in form: password, more passwords, username, url,\n" +
 			"tags and notes (ctrl+s saves, esc cancels, ctrl+r reveals the passwords,\n" +
-			"ctrl+g generates one, ctrl+o adds a named password).\n" +
+			"ctrl+g generates one, ctrl+o adds a named password, ctrl+l renames it).\n" +
 			"\n" +
 			"--editor opens the entry's text form in $EDITOR instead, in a temporary file on\n" +
 			"tmpfs that is wiped afterwards. vim, neovim and nano get flags that keep them\n" +
@@ -239,7 +239,7 @@ var ruCLI = catalog{
 			"the built-in form is used.": "Изменяет запись во встроенной форме: пароль, дополнительные пароли, имя\n" +
 			"пользователя, url, теги и заметки (ctrl+s сохраняет, esc отменяет, ctrl+r\n" +
 			"показывает пароли, ctrl+g генерирует пароль, ctrl+o добавляет именованный\n" +
-			"пароль).\n" +
+			"пароль, ctrl+l переименовывает его).\n" +
 			"\n" +
 			"--editor вместо этого открывает текстовую форму записи в $EDITOR, во временном\n" +
 			"файле на tmpfs, который потом стирается. vim, neovim и nano запускаются с\n" +

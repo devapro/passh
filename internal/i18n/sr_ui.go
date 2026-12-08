@@ -53,6 +53,11 @@ var srUI = catalog{
 		"Name of the new password:":                                                                 "Ime nove lozinke:",
 		"enter add":                                                                                 "enter dodaj",
 		"ctrl+o add password":                                                                       "ctrl+o dodaj lozinku",
+		"ctrl+l renames an additional password: move to one first.":                                 "ctrl+l preimenuje dodatnu lozinku: prvo pređite na nju.",
+		"Renamed %s to %s.":                                                                         "%s je preimenovano u %s.",
+		"New name of %s:":                                                                           "Novo ime za %s:",
+		"enter rename":                                                                              "enter preimenuj",
+		"ctrl+l rename":                                                                             "ctrl+l preimenuj",
 
 		// internal/editor/run.go
 		"the entry form needs a terminal: %w": "za obrazac stavke potreban je terminal: %w",

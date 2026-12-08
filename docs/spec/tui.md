@@ -85,13 +85,14 @@ Every key press and paste, anywhere, restarts the idle timer ([10.1](#101-trigge
 | Key | Action |
 |---|---|
 | `q`, Ctrl-C | Quit ([1.2](#12-exit)) |
-| `?` | Help: one line per key of [3.3](#33-global-keys-list-search-results-detail)–[3.5](#35-list-keys), plus "In the form: ctrl+s saves, esc cancels, ctrl+r shows the passwords, ctrl+g generates, ctrl+o adds a password." and "Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere." |
+| `?` | Help: one line per key of [3.3](#33-global-keys-list-search-results-detail)–[3.5](#35-list-keys), plus "In the form: ctrl+s saves, esc cancels, ctrl+r shows the passwords, ctrl+g generates, ctrl+o adds a password, ctrl+l renames it." and "Text fields (form, search, prompts): Esc first, then L. The idle lock and signals lock from anywhere." |
 | `R` | Reload ([8.3](#83-reload-r)) |
 | `/` | Close the detail; start a search (empty query) or, if results are shown, resume typing the query |
 | `Tab` | Close the detail and any search; switch Folders ↔ Tags |
 | `P` | Print setup ([7.8](#78-print-setup-p-74)) |
 | `a` | Add ([7.2](#72-add)) |
 | `c` / `u` | Copy password / username of the selected entry ([7.1](#71-copy-63)) |
+| `C` | Copy an additional password of the selected entry ([7.1](#71-copy-63)) |
 | `r` | Reveal / hide the selected entry's secrets ([6.3](#63-reveal-s5)) |
 | `e` | Edit in the form ([7.3](#73-edit)) |
 | `t` | Tags prompt ([7.5](#75-tags)) |
@@ -285,7 +286,9 @@ Informative: labels sit in a 10-cell column. When the width is under 30 cells, o
 
 ### 7.1 Copy (§6.3)
 
-- `c` / `u` copy the selected entry's password / username. An empty value: "<path> has no password." (or username), nothing copied. URL and custom fields can't be copied from the TUI.
+- `c` / `u` copy the selected entry's password / username. An empty value: "<path> has no password." (or username), nothing copied.
+- `C` copies an additional password ([vault-format.md §4.7](vault-format.md#47-changes-to-the-data)); empty ones don't count. None: "<path> has no other passwords.". One: it is copied at once. Several: the status area asks "Copy which password? 1 <key> · 2 <key> …" (the first 9, in stored order; hints `1–9 copy · any other key: cancel`); a listed digit copies that one, any other key: "Not copied.". The status line then says "<Key> copied · clears in N s (L clears it now)" (the key with its first letter capitalized). The no-clipboard hint names the field (`--field <key>`).
+- URL and other custom fields can't be copied from the TUI.
 - No clipboard (OSC 52 off and no `clipboard.command`, or the clipboard couldn't be set up): sticky error with the hint of §6.3 (`passh show <path> --field password | pbcopy`).
 - The copy runs in the background ("Copying…"). Then the status line becomes a live countdown, not subject to the 8 s expiry: "Password copied · clears in N s (L clears it now)" (or "Username copied …"); when due "Clearing the clipboard…" until the clear has run; then "Clipboard cleared." or "Clearing the clipboard failed: <error>" (error). It never says "cleared" for a clear that hasn't happened or failed. Failure of the copy: "Not copied: <error>" (sticky error).
 - A later copy replaces the earlier one's schedule; only the latest copy's result is shown.
@@ -416,7 +419,7 @@ password-admin  ••••••••                 additional passwords (p
     fields  recovery-email (kept as they are; edit them with --editor)
                                          blank line only when ≥ 16 lines
 [status line]                            or, after Ctrl-O, "Name of the new password: password-<name>"
-ctrl+s save · esc cancel · tab next · ctrl+r show password · ctrl+g generate · ctrl+o add password
+ctrl+s save · esc cancel · tab next · ctrl+r show password · ctrl+g generate · ctrl+o add password · ctrl+l rename (on a password row)
 ```
 
 - Value column = width − (label column + 4) (at least 8). A password-row key wider than 16 cells is cut with `…`. An unfocused value that doesn't fit ends in `…`; a focused one scrolls horizontally to keep the cursor visible.
@@ -430,7 +433,7 @@ ctrl+s save · esc cancel · tab next · ctrl+r show password · ctrl+g generate
 
 Focus order: password, the password rows, username, url, tags, notes (cyclic). The form opens with the password focused, each cursor at the end of its value.
 
-**Password rows** are the entry's additional passwords ([vault-format.md §4.7](vault-format.md#47-changes-to-the-data): custom fields keyed `password` or `password-<name>`, `password.<name>`, `password_<name>`, any case), one row each in stored order, labelled by key and edited exactly like the password (masked editing, reveal, generate). On save ([vault-format.md §4.5](vault-format.md#45-unknown-keys)): a changed row takes its new value in its place, keeping the field's unknown keys; a row the user emptied removes its field; a row added with Ctrl-O is appended to the custom fields unless empty; an untouched row (also an empty one) stays exactly. Keys of existing rows can't be changed in the form (use `--editor`). Other custom fields, the path, id, times and unknown keys are not editable and are kept exactly.
+**Password rows** are the entry's additional passwords ([vault-format.md §4.7](vault-format.md#47-changes-to-the-data): custom fields keyed `password` or `password-<name>`, `password.<name>`, `password_<name>`, any case), one row each in stored order, labelled by key and edited exactly like the password (masked editing, reveal, generate). On save ([vault-format.md §4.5](vault-format.md#45-unknown-keys)): a changed row takes its new value in its place, keeping the field's unknown keys; a row the user emptied removes its field; a row added with Ctrl-O is appended to the custom fields unless empty; an untouched row (also an empty one) stays exactly. Ctrl-L renames the focused password row: its field keeps its place, value and unknown keys. Other custom fields, the path, id, times and unknown keys are not editable and are kept exactly.
 
 ### 11.3 Keys
 
@@ -444,6 +447,7 @@ Focus order: password, the password rows, username, url, tags, notes (cyclic). T
 | ↑ ↓ (Ctrl-P/N), PgUp/PgDn | In the notes: move by visual row / by (height − 1) rows, keeping the column; ↑ on the first row moves to the previous field, ↓ on the last row stays |
 | Ctrl-R | Reveal the password and every password row for 10 s ("Password shown; it hides again in 10 s (ctrl+r hides it now)."); again hides them |
 | Ctrl-G | Replace the focused password row's value, else the password, with a new one (24 letters and digits, `crypto/rand`, S3): "Generated a new password (24 characters); ctrl+r shows it." (or "…; it is shown." when revealed) |
+| Ctrl-L | On a password row: rename it. The same question as Ctrl-O, "New name of <key>: password-", pre-filled with the name (the key without `password-`, or the whole key when it has no such prefix; empty for `password`), with the same rules (a row's own key isn't "taken"); hints `enter rename · esc cancel`. Same key: nothing changes. Else "Renamed <old> to <new>.", and the row shows " changed". Elsewhere: "ctrl+l renames an additional password: move to one first." (error) |
 | Ctrl-O | Add a password row: the status line asks "Name of the new password: password-" (one-line input; Enter adds, Esc/Ctrl-C closes the question only; hints `enter add · esc cancel`). The key is `password-<name>`; a name that already is a password key (`password.pin`) is taken as is; an empty name gives `password`. Refused, question kept open: a key that breaks the field key grammar ("<name> is not a valid name: use letters, digits, then also _ . -") or one the entry already has, except `password` ("The entry already has a field <key>."). The new row gets the focus: "Added the password field <key>; type the password or press ctrl+g. An empty one isn't saved." Adding a row counts as a change for Esc |
 
 `L`, `q`, `?` and every other printable key are text. The idle lock and signals still apply in the TUI.

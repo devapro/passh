@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -52,14 +53,17 @@ type confirmKind int
 const (
 	confirmDelete confirmKind = iota
 	confirmRollback
+	confirmPick // which additional password C copies
 )
 
-// confirm is a yes/no question in the status area.
+// confirm is a yes/no question in the status area, or (confirmPick) the
+// choice of an additional password by its number.
 type confirm struct {
-	kind confirmKind
-	text string
-	id   string
-	path paths.Path
+	kind   confirmKind
+	text   string
+	id     string
+	path   paths.Path
+	fields []int // confirmPick: indexes into the entry's Fields, for 1…9
 }
 
 // kept is input a save refused because the vault changed on disk (§4.6
@@ -150,6 +154,8 @@ func (m *app) mainKey(msg tea.KeyPressMsg) tea.Cmd {
 		return m.copyField(model.FieldPassword)
 	case "u":
 		return m.copyField(model.FieldUsername)
+	case "C":
+		return m.copyOtherPassword()
 	case "r":
 		return m.toggleReveal()
 	case "e":
@@ -312,6 +318,74 @@ func (m *app) copyField(field string) tea.Cmd {
 		return nil
 	}
 	return m.copyValue(value, field, e.Path.String())
+}
+
+// maxPick is how many additional passwords C offers: one digit each.
+const maxPick = 9
+
+// copyOtherPassword copies one of the selected entry's additional passwords
+// (C): at once when it has one, else after asking which by its number.
+func (m *app) copyOtherPassword() tea.Cmd {
+	e, ok := m.needEntry()
+	if !ok {
+		return nil
+	}
+	var idx []int
+	for i, f := range e.Fields {
+		if model.IsPasswordKey(f.Key) && f.Value != "" {
+			idx = append(idx, i)
+		}
+	}
+	switch len(idx) {
+	case 0:
+		m.setStatus(m.d.p.T("%s has no other passwords.", e.Path.String()), false)
+		return nil
+	case 1:
+		return m.copyCustom(e, idx[0])
+	}
+	idx = idx[:min(len(idx), maxPick)]
+	choices := make([]string, len(idx))
+	for n, i := range idx {
+		choices[n] = fmt.Sprintf("%d %s", n+1, e.Fields[i].Key)
+	}
+	m.confirm = &confirm{
+		kind:   confirmPick,
+		text:   m.d.p.T("Copy which password?") + " " + strings.Join(choices, " · "),
+		id:     e.ID,
+		path:   e.Path,
+		fields: idx,
+	}
+	return nil
+}
+
+// pickKey answers the question of copyOtherPassword: a listed number
+// copies that password, any other key copies nothing.
+func (m *app) pickKey(c *confirm, k string) tea.Cmd {
+	n := 0
+	if len(k) == 1 && k[0] >= '1' && k[0] <= '9' {
+		n = int(k[0] - '0')
+	}
+	e, found := m.entryByID(c.id)
+	if n == 0 || n > len(c.fields) || !found || c.fields[n-1] >= len(e.Fields) ||
+		!model.IsPasswordKey(e.Fields[c.fields[n-1]].Key) {
+		m.setStatus(m.d.p.T("Not copied."), false)
+		return nil
+	}
+	return m.copyCustom(e, c.fields[n-1])
+}
+
+// copyCustom copies the custom field e.Fields[i] (an additional password).
+func (m *app) copyCustom(e model.Entry, i int) tea.Cmd {
+	f := e.Fields[i]
+	if m.clip.c == nil {
+		err := m.clip.err
+		if err == nil {
+			err = &clipboard.NoClipboardError{Reason: i18n.Mark("no clipboard is configured")}
+		}
+		m.setStatusSticky(m.d.p.Error(clipboard.WithHint(err, e.Path.String(), f.Key)), true)
+		return nil
+	}
+	return m.copyValue(f.Value, f.Key, e.Path.String())
 }
 
 func (m *app) toggleReveal() tea.Cmd {
@@ -703,6 +777,8 @@ func (m *app) confirmKey(msg tea.KeyPressMsg) tea.Cmd {
 	k := msg.String()
 	yes := k == "y" || k == "Y"
 	switch c.kind {
+	case confirmPick:
+		return m.pickKey(c, k)
 	case confirmRollback:
 		if k == "ctrl+c" {
 			return m.userQuit() // ends the job: the question gets no answer

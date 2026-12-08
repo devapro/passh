@@ -142,7 +142,7 @@ type secretRow struct {
 // first when something changed; ctrl+r reveals the passwords for
 // RevealDuration (again hides them); ctrl+g generates a password into the
 // focused password row (else into the password); ctrl+o asks for a name
-// and adds a password row. In the notes, enter starts a new line. Editing keys are the usual readline
+// and adds a password row; ctrl+l renames the focused password row. In the notes, enter starts a new line. Editing keys are the usual readline
 // ones (ctrl+a, ctrl+e, ctrl+u, ctrl+k, ctrl+w, alt+b, alt+f, …).
 //
 // Line breaks: a single-line field never holds one. A paste into it loses
@@ -154,7 +154,8 @@ type secretRow struct {
 // (password, password-<name>, …) is a password row, masked and edited like
 // the password, in stored order. ctrl+o adds one (password-<name>, appended
 // to the fields); a row left or made empty is dropped on save, except an
-// existing one the user didn't touch. Other custom fields (model.Entry.Fields)
+// existing one the user didn't touch; ctrl+l renames a row (its field keeps
+// its place and unknown keys). Other custom fields (model.Entry.Fields)
 // aren't edited here; they are listed by key and kept exactly, as are the
 // entry's id, path, times and unknown keys (of the entry and of every kept
 // field). A value the user didn't change keeps its exact original value.
@@ -170,7 +171,8 @@ type Form struct {
 	notes0 string // the notes' starting text
 
 	focus     int        // a position, see at
-	naming    *lineInput // the name of a password row being added (ctrl+o)
+	naming    *lineInput // the name asked for a password row (ctrl+o, ctrl+l)
+	renaming  int        // the row ctrl+l renames, or -1 when ctrl+o adds one
 	revealed  bool
 	revealSeq int
 
@@ -309,7 +311,7 @@ func (f *Form) Changed() bool {
 		}
 	}
 	for _, r := range f.extras {
-		if r.field < 0 || r.in.String() != r.loaded {
+		if r.field < 0 || r.in.String() != r.loaded || r.key != f.origKey(r) {
 			return true
 		}
 	}
@@ -395,8 +397,11 @@ func (f *Form) key(msg tea.KeyPressMsg) tea.Cmd {
 		return nil
 	case "ctrl+o":
 		in := newLineInput("")
-		f.naming = &in
+		f.naming, f.renaming = &in, -1
 		f.setStatus("", false)
+		return nil
+	case "ctrl+l":
+		f.startRename()
 		return nil
 	case "tab":
 		f.move(1)
@@ -454,7 +459,7 @@ func (f *Form) key(msg tea.KeyPressMsg) tea.Cmd {
 func (f *Form) nameKey(msg tea.KeyPressMsg) {
 	switch msg.String() {
 	case "enter":
-		f.addPassword()
+		f.nameEntered()
 	case "esc", "ctrl+c":
 		f.naming = nil
 		f.setStatus("", false)
@@ -479,10 +484,31 @@ func (f *Form) pasteName(s string) {
 	f.naming.insert([]rune(s))
 }
 
-// addPassword adds the password row named by the open name question and
-// focuses it. The key is password-<name>, or the name itself when it is
-// already a password key; an empty name gives "password".
-func (f *Form) addPassword() {
+// startRename asks for a new name of the focused password row (ctrl+l),
+// pre-filled with its current one.
+func (f *Form) startRename() {
+	_, x := f.at(f.focus)
+	if x < 0 {
+		f.setStatus(f.opts.Printer.T("ctrl+l renames an additional password: move to one first."), true)
+		return
+	}
+	k := f.extras[x].key
+	name, ok := strings.CutPrefix(k, newPasswordPrefix)
+	if !ok && strings.EqualFold(k, model.FieldPassword) {
+		name = ""
+	} else if !ok {
+		name = k
+	}
+	in := newLineInput(name)
+	f.naming, f.renaming = &in, x
+	f.setStatus("", false)
+}
+
+// nameEntered takes the answer to the name question: the key is
+// password-<name>, or the name itself when it is already a password key;
+// an empty name gives "password". It adds a row (ctrl+o), focused, or
+// renames one (ctrl+l).
+func (f *Form) nameEntered() {
 	name := f.naming.String()
 	k := newPasswordPrefix + name
 	switch {
@@ -496,29 +522,45 @@ func (f *Form) addPassword() {
 		f.setStatus(p.T("%s is not a valid name: use letters, digits, then also _ . -", sanitize.Line(name)), true)
 		return
 	}
-	if k != model.FieldPassword && f.hasKey(k) {
+	if k != model.FieldPassword && f.hasKey(k, f.renaming) {
 		f.setStatus(p.T("The entry already has a field %s.", k), true)
 		return
 	}
 	f.naming = nil
+	if x := f.renaming; x >= 0 {
+		old := f.extras[x].key
+		f.extras[x].key = k
+		f.focus = x + 1
+		if old == k {
+			f.setStatus("", false)
+			return
+		}
+		f.setStatus(p.T("Renamed %s to %s.", old, k), false)
+		return
+	}
 	f.extras = append(f.extras, secretRow{key: k, field: -1})
 	f.focus = len(f.extras)
 	f.setStatus(p.T("Added the password field %s; type the password or press ctrl+g. An empty one isn't saved.", k), false)
 }
 
-// hasKey reports whether the entry, as edited, has a custom field keyed k.
-func (f *Form) hasKey(k string) bool {
-	for _, fl := range f.orig.Fields {
-		if fl.Key == k {
-			return true
-		}
-	}
-	for _, r := range f.extras {
-		if r.key == k {
+// hasKey reports whether a password row other than row skip is keyed k.
+// Every original field with a password key is a row, and other fields
+// can't have one, so the rows are all there is to compare with.
+func (f *Form) hasKey(k string, skip int) bool {
+	for i, r := range f.extras {
+		if i != skip && r.key == k {
 			return true
 		}
 	}
 	return false
+}
+
+// origKey is the key a password row started with ("" for an added row).
+func (f *Form) origKey(r secretRow) string {
+	if r.field < 0 {
+		return ""
+	}
+	return f.orig.Fields[r.field].Key
 }
 
 // typed reports whether msg is text to insert rather than a command key.
@@ -692,6 +734,7 @@ func (f *Form) fields() []model.Field {
 				}
 				fl.Value = v
 			}
+			fl.Key = r.key // renamed with ctrl+l, unknown keys kept
 		}
 		out = append(out, fl) // Result returns a deep copy
 	}
@@ -853,9 +896,10 @@ func (f *Form) label(pos int) string {
 // the value while revealed.
 func (f *Form) passwordView(pos int) string {
 	in := f.input(pos)
-	loaded := f.loaded[fieldPassword]
+	loaded, renamed := f.loaded[fieldPassword], false
 	if _, x := f.at(pos); x >= 0 {
-		loaded = f.extras[x].loaded
+		r := f.extras[x]
+		loaded, renamed = r.loaded, r.field >= 0 && r.key != f.origKey(r)
 	}
 	focused := f.focus == pos
 	if f.revealed {
@@ -870,7 +914,7 @@ func (f *Form) passwordView(pos int) string {
 	} else {
 		s += styleFaint.Render(f.opts.Printer.T("(empty)"))
 	}
-	if in.String() != loaded {
+	if in.String() != loaded || renamed {
 		s += styleFaint.Render(" " + f.opts.Printer.T("changed"))
 	}
 	return s
@@ -878,6 +922,9 @@ func (f *Form) passwordView(pos int) string {
 
 // nameLabel is the question shown while a password row is being named.
 func (f *Form) nameLabel() string {
+	if f.renaming >= 0 {
+		return f.opts.Printer.T("New name of %s:", sanitize.Line(f.extras[f.renaming].key)) + " " + newPasswordPrefix
+	}
 	return f.opts.Printer.T("Name of the new password:") + " " + newPasswordPrefix
 }
 
@@ -905,7 +952,11 @@ func (f *Form) helpLines() []string {
 	p := f.opts.Printer
 	var items []string
 	if f.naming != nil {
-		items = []string{p.T("enter add"), p.T("esc cancel")}
+		ok := p.T("enter add")
+		if f.renaming >= 0 {
+			ok = p.T("enter rename")
+		}
+		items = []string{ok, p.T("esc cancel")}
 	} else {
 		items = []string{p.T("ctrl+s save"), p.T("esc cancel"), p.T("tab next")}
 		if f.focusField() == fieldNotes {
@@ -917,6 +968,9 @@ func (f *Form) helpLines() []string {
 			items = append(items, p.T("ctrl+r show password"))
 		}
 		items = append(items, p.T("ctrl+g generate"), p.T("ctrl+o add password"))
+		if _, x := f.at(f.focus); x >= 0 {
+			items = append(items, p.T("ctrl+l rename"))
+		}
 	}
 
 	const sep = " · "

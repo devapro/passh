@@ -272,7 +272,7 @@ A **field's** unknown keys live in the field. When new content replaces an entry
 | Change | Fields afterwards |
 |---|---|
 | `edit --editor` | each field of the new text takes, if there is one, the first stored field with the same key and value not yet taken (stored order), unknown keys included; so a reordered list keeps them, duplicates pair up one to one in order, and a field whose key or value changed loses them |
-| the TUI form and `passh edit` | other fields unchanged; an additional password (§4.7) the user changed takes the new value in place, unknown keys kept; one the user emptied is removed; one added with Ctrl-O is appended at the end (without unknown keys) unless left empty; untouched ones, empty ones included, stay exactly |
+| the TUI form and `passh edit` | other fields unchanged; an additional password (§4.7) the user changed takes the new value in place, unknown keys kept; one renamed with Ctrl-L takes the new key in place, unknown keys kept; one the user emptied is removed; one added with Ctrl-O is appended at the end (without unknown keys) unless left empty; untouched ones, empty ones included, stay exactly |
 | `tag`, `mv`, `generate --force` | stored fields unchanged |
 | `add --force`, `import pass --overwrite` | the new content's fields only: the prompts of `add` enter none, so the old fields go, unknown keys included; an imported field never has unknown keys. The entry's own unknown keys stay |
 
